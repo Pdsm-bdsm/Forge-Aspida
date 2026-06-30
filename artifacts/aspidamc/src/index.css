@@ -86,3 +86,8 @@
 .font-cinzel { font-family: 'Cinzel', serif; }
 .font-mono { font-family: 'JetBrains Mono', monospace; }
 .font-display { font-family: 'Bebas Neue', sans-serif; }
+
+@keyframes blink-cursor {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0; }
+}
