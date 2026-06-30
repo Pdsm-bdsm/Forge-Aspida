@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Spectral:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cinzel:wght@400;700;900&family=Spectral:ital,wght@0,400;0,600;1,400;1,600&family=JetBrains+Mono:wght@400;500&display=swap');
 @import "tailwindcss";
 @import "tw-animate-css";
 @plugin "@tailwindcss/typography";
@@ -39,6 +39,7 @@
   --font-serif: 'Spectral', serif;
   --font-mono: 'JetBrains Mono', monospace;
   --font-cinzel: 'Cinzel', serif;
+  --font-display: 'Bebas Neue', sans-serif;
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -47,37 +48,27 @@
 }
 
 :root, .dark {
-  --background: 20 8% 4%;        /* #0A0908 */
-  --foreground: 40 30% 86%;      /* #E8E2D0 */
-  
-  --card: 20 8% 7%;              /* #131210 */
-  --card-foreground: 40 30% 86%;
-  --card-border: 43 55% 42% / 0.2;
-  
-  --popover: 20 8% 7%;
-  --popover-foreground: 40 30% 86%;
-  --popover-border: 43 55% 42% / 0.2;
-  
-  --primary: 43 55% 55%;         /* #D4B14A */
-  --primary-foreground: 20 8% 4%;
-  
-  --secondary: 30 8% 15%;        /* #2A2620 */
-  --secondary-foreground: 40 30% 86%;
-  
-  --muted: 20 8% 9%;
-  --muted-foreground: 40 20% 55%;
-  
-  --accent: 43 55% 55%;          /* same bronze — one accent */
-  --accent-foreground: 20 8% 4%;
-  
-  --destructive: 43 55% 55%;     /* repurpose, no red */
-  --destructive-foreground: 20 8% 4%;
-  
-  --border: 43 55% 42% / 0.18;
-  --input: 43 55% 42% / 0.18;
-  --ring: 43 55% 55%;
-  
-  --radius: 0px;                  /* sharp corners only */
+  --background:           45 47% 93%;   /* #F4F0E6 parchment */
+  --foreground:           20 8% 9%;     /* #1A1614 ink */
+  --card:                 40 60% 99%;   /* #FDFCF9 card white */
+  --card-foreground:      20 8% 9%;
+  --card-border:          40 30% 88%;   /* #E8E2D0 */
+  --popover:              40 60% 99%;
+  --popover-foreground:   20 8% 9%;
+  --primary:              43 65% 46%;   /* #C9A227 bronze */
+  --primary-foreground:   40 60% 99%;
+  --secondary:            35 25% 58%;   /* #8B6010 dark bronze */
+  --secondary-foreground: 40 60% 99%;
+  --muted:                40 20% 88%;
+  --muted-foreground:     30 18% 42%;   /* #6B5E4A */
+  --accent:               43 65% 46%;
+  --accent-foreground:    40 60% 99%;
+  --destructive:          0 60% 40%;
+  --destructive-foreground: 40 60% 99%;
+  --border:               40 25% 85%;
+  --input:                40 25% 85%;
+  --ring:                 43 65% 46%;
+  --radius:               0px;
 }
 
 @layer base {
@@ -94,19 +85,4 @@
 
 .font-cinzel { font-family: 'Cinzel', serif; }
 .font-mono { font-family: 'JetBrains Mono', monospace; }
-
-/* Scan-line overlay for terminal feel */
-.scanlines::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  background: repeating-linear-gradient(
-    0deg,
-    transparent,
-    transparent 2px,
-    rgba(0,0,0,0.03) 2px,
-    rgba(0,0,0,0.03) 4px
-  );
-  pointer-events: none;
-  z-index: 9998;
-}
+.font-display { font-family: 'Bebas Neue', sans-serif; }
