@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { ShieldScene } from "@/components/ShieldScene";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { NavCrest } from "@/components/NavCrest";
@@ -7,110 +7,218 @@ import { PantheonOrbit } from "@/components/PantheonOrbit";
 import { GatesScene } from "@/components/GatesScene";
 import { SiDiscord, SiX, SiMinetest } from "react-icons/si";
 
+function clamp(v: number, lo: number, hi: number) {
+  return Math.min(hi, Math.max(lo, v));
+}
+
 export default function Home() {
-  const [isLoading, setIsLoading] = useState(true);
-  const [navScrolled, setNavScrolled] = useState(false);
+  const [isLoading,     setIsLoading]     = useState(true);
+  const [navScrolled,   setNavScrolled]   = useState(false);
   const [activeSection, setActiveSection] = useState(0);
+  const [forgeProgress, setForgeProgress] = useState(0);
+
+  const forgeRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleScroll = () => {
-      setNavScrolled(window.scrollY > 50);
+      const scrollY = window.scrollY;
+      setNavScrolled(scrollY > 50);
 
-      // Section tracking for progress
-      const forge = document.getElementById("forge");
-      const pantheon = document.getElementById("pantheon");
-      const gates = document.getElementById("gates");
-      
-      const scrollY = window.scrollY + window.innerHeight / 2;
-
-      if (gates && scrollY > gates.offsetTop) {
-        setActiveSection(2);
-      } else if (pantheon && scrollY > pantheon.offsetTop) {
-        setActiveSection(1);
-      } else {
-        setActiveSection(0);
+      // --- Forge crossfade progress ---
+      if (forgeRef.current) {
+        const el          = forgeRef.current;
+        const scrolled    = scrollY - el.offsetTop;
+        const totalScroll = el.offsetHeight - window.innerHeight;
+        setForgeProgress(clamp(scrolled / totalScroll, 0, 1));
       }
+
+      // --- Active section for SectionProgress ---
+      const pantheon = document.getElementById("pantheon");
+      const gates    = document.getElementById("gates");
+      const mid      = scrollY + window.innerHeight * 0.5;
+
+      if (gates    && mid >= gates.offsetTop)    { setActiveSection(2); return; }
+      if (pantheon && mid >= pantheon.offsetTop) { setActiveSection(1); return; }
+      setActiveSection(0);
     };
-    window.addEventListener("scroll", handleScroll);
-    handleScroll(); // Initial check
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    handleScroll();
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  // Layer opacities driven by forgeProgress (0 → 1 as user scrolls through forge)
+  // Hero content (title + tagline + CTAs): full at progress 0, gone by 0.55
+  const heroContentOpacity  = clamp(1 - forgeProgress / 0.5, 0, 1);
+  // Scroll indicator: visible only at the very start
+  const scrollHintOpacity   = clamp(1 - forgeProgress / 0.15, 0, 1);
+
   return (
-    <div className="bg-[#0A0908] min-h-screen text-[#E8E2D0] overflow-x-hidden scanlines">
+    <div className="bg-[#0A0908] text-[#E8E2D0] overflow-x-hidden scanlines">
       {isLoading && <LoadingScreen onComplete={() => setIsLoading(false)} />}
-      
+
+      {/* Fixed chrome — never scrolls, never shifts */}
       <NavCrest scrolled={navScrolled} />
       <SectionProgress active={activeSection} />
 
-      {/* 01 — FORGE */}
-      <section id="forge" className="relative h-screen w-full flex items-center justify-center overflow-hidden bg-[#0A0908]">
-        <ShieldScene />
-        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center text-center px-4 pointer-events-none pt-12">
-          <h1 
-            className="font-cinzel font-black text-[clamp(3rem,9vw,7rem)] tracking-[0.2em] mb-8"
-            style={{ color: "#D4B14A", textShadow: "0 0 40px rgba(212,177,74,0.3)" }}
+      {/* ══════════════════════════════════════════════════════════════════
+          01 — THE FORGE
+          Tall scroll container: 280vh. Sticky inner fills the viewport.
+          Scroll progress drives opacity crossfades ONLY — camera never moves.
+      ══════════════════════════════════════════════════════════════════ */}
+      <div
+        id="forge"
+        ref={forgeRef}
+        style={{ height: "280vh", backgroundColor: "#0A0908" }}
+      >
+        <div
+          className="sticky top-0 overflow-hidden"
+          style={{ height: "100vh", width: "100%" }}
+        >
+          {/* Background: shield scene (WebGL or CSS fallback) — always present */}
+          <ShieldScene />
+
+          {/* Bottom gradient bleed — always present */}
+          <div
+            className="absolute bottom-0 left-0 right-0 pointer-events-none z-10"
+            style={{
+              height: "25vh",
+              background: "linear-gradient(to top, #0A0908 0%, transparent 100%)",
+            }}
+          />
+
+          {/* ── LAYER A: Hero content ──
+              Fades out as forge progress increases.
+              Pure opacity — NO translateY, NO scale. */}
+          <div
+            className="absolute inset-0 z-20 flex flex-col items-center justify-center text-center px-4 pt-14 pointer-events-none"
+            style={{ opacity: heroContentOpacity, transition: "opacity 0.05s linear" }}
           >
-            ASPIDAMC
-          </h1>
-          <div className="w-[120px] border-b border-[#D4B14A] opacity-40 mb-8"></div>
-          <p className="font-serif italic text-[#E8E2D0] text-[clamp(0.9rem,2vw,1.2rem)] max-w-2xl mx-auto mb-12">
-            Raise your shield. Choose your house. War is coming to Olympus.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-6 pointer-events-auto">
-            <a 
-              href="#gates"
-              data-testid="link-hero-join"
-              className="bg-transparent border border-[#D4B14A] text-[#D4B14A] font-cinzel tracking-[0.1em] uppercase px-8 py-3 rounded-none transition-all hover:bg-[#D4B14A]/10 text-sm"
+            <h1
+              className="font-cinzel font-black tracking-[0.2em] mb-6"
+              style={{
+                fontSize: "clamp(3rem, 9vw, 7rem)",
+                color: "#D4B14A",
+                textShadow: "0 0 50px rgba(212,177,74,0.25)",
+              }}
             >
-              JOIN THE SERVER
-            </a>
-            <a 
-              href="#pantheon"
-              data-testid="link-hero-pantheon"
-              className="bg-transparent border border-[#D4B14A] text-[#D4B14A] font-cinzel tracking-[0.1em] uppercase px-8 py-3 rounded-none transition-all hover:bg-[#D4B14A]/10 text-sm"
+              ASPIDAMC
+            </h1>
+
+            <div
+              className="mb-6"
+              style={{ width: 100, height: 1, background: "rgba(212,177,74,0.35)" }}
+            />
+
+            <p
+              className="font-serif italic mb-10"
+              style={{
+                fontSize: "clamp(0.9rem, 2vw, 1.15rem)",
+                color: "#E8E2D0",
+                opacity: 0.85,
+                maxWidth: "36rem",
+              }}
             >
-              VIEW THE PANTHEON
-            </a>
+              Raise your shield. Choose your house. War is coming to Olympus.
+            </p>
+
+            <div
+              className="flex flex-col sm:flex-row gap-5"
+              style={{ pointerEvents: heroContentOpacity > 0.3 ? "auto" : "none" }}
+            >
+              <a
+                href="#gates"
+                data-testid="link-hero-join"
+                className="font-cinzel text-sm tracking-[0.12em] uppercase px-8 py-3 border transition-colors"
+                style={{ color: "#D4B14A", borderColor: "rgba(212,177,74,0.5)", background: "transparent" }}
+                onMouseEnter={e => (e.currentTarget.style.background = "rgba(212,177,74,0.08)")}
+                onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
+              >
+                JOIN THE SERVER
+              </a>
+              <a
+                href="#pantheon"
+                data-testid="link-hero-pantheon"
+                className="font-cinzel text-sm tracking-[0.12em] uppercase px-8 py-3 border transition-colors"
+                style={{ color: "#D4B14A", borderColor: "rgba(212,177,74,0.5)", background: "transparent" }}
+                onMouseEnter={e => (e.currentTarget.style.background = "rgba(212,177,74,0.08)")}
+                onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
+              >
+                VIEW THE PANTHEON
+              </a>
+            </div>
+          </div>
+
+          {/* ── LAYER B: Scroll hint ── fades out almost immediately */}
+          <div
+            className="absolute bottom-10 left-0 right-0 z-20 flex justify-center pointer-events-none"
+            style={{ opacity: scrollHintOpacity, transition: "opacity 0.05s linear" }}
+          >
+            <span
+              className="font-mono text-xs animate-bounce"
+              style={{ color: "#D4B14A", opacity: 0.6, letterSpacing: "0.2em" }}
+            >
+              ↓ SCROLL
+            </span>
           </div>
         </div>
-        <div className="absolute bottom-8 animate-bounce text-[#D4B14A] font-mono text-xs z-20">
-          ↓
-        </div>
-        <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-[#0A0908] to-transparent z-10 pointer-events-none" />
-      </section>
+      </div>
 
-      {/* 02 — PANTHEON */}
-      <section id="pantheon" className="relative z-20 bg-[#0A0908]">
+      {/* ══════════════════════════════════════════════════════════════════
+          02 — THE PANTHEON
+          PantheonOrbit is itself a tall scroll container with sticky inner.
+      ══════════════════════════════════════════════════════════════════ */}
+      <section id="pantheon" style={{ backgroundColor: "#0A0908" }}>
         <PantheonOrbit />
       </section>
 
-      {/* 03 — GATES */}
-      <section id="gates" className="relative z-20 bg-[#0A0908]">
+      {/* ══════════════════════════════════════════════════════════════════
+          03 — THE GATES
+          GatesScene is itself a tall scroll container with sticky inner.
+      ══════════════════════════════════════════════════════════════════ */}
+      <section id="gates" style={{ backgroundColor: "#0A0908" }}>
         <GatesScene />
       </section>
 
-      {/* Footer */}
-      <footer className="bg-[#0A0908] border-t border-[#2A2620] py-8 px-6 md:px-12 relative z-30">
+      {/* Footer — normal flow after all pinned sections release */}
+      <footer
+        className="py-8 px-6 md:px-12 relative z-30"
+        style={{ background: "#080706", borderTop: "1px solid #2A2620" }}
+      >
         <div className="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
-          <div className="font-cinzel text-[#D4B14A] text-sm font-bold tracking-[0.3em]">
+          <div
+            className="font-cinzel text-sm font-bold tracking-[0.3em]"
+            style={{ color: "#D4B14A" }}
+          >
             ASPIDAMC
           </div>
+
           <div className="flex gap-8">
-            <a href="#discord" className="flex items-center gap-2 group" data-testid="link-footer-discord">
-              <SiDiscord className="text-[#E8E2D0]/60 group-hover:text-[#D4B14A] transition-colors text-xs" />
-              <span className="font-mono text-[0.65rem] uppercase tracking-widest text-[#E8E2D0]/60 group-hover:text-[#D4B14A] transition-colors">Discord</span>
-            </a>
-            <a href="#twitter" className="flex items-center gap-2 group" data-testid="link-footer-twitter">
-              <SiX className="text-[#E8E2D0]/60 group-hover:text-[#D4B14A] transition-colors text-xs" />
-              <span className="font-mono text-[0.65rem] uppercase tracking-widest text-[#E8E2D0]/60 group-hover:text-[#D4B14A] transition-colors">Twitter</span>
-            </a>
-            <a href="#store" className="flex items-center gap-2 group" data-testid="link-footer-store">
-              <SiMinetest className="text-[#E8E2D0]/60 group-hover:text-[#D4B14A] transition-colors text-xs" />
-              <span className="font-mono text-[0.65rem] uppercase tracking-widest text-[#E8E2D0]/60 group-hover:text-[#D4B14A] transition-colors">Store</span>
-            </a>
+            {[
+              { href: "#discord", label: "Discord", Icon: SiDiscord, testId: "link-footer-discord" },
+              { href: "#twitter", label: "Twitter",  Icon: SiX,       testId: "link-footer-twitter" },
+              { href: "#store",   label: "Store",    Icon: SiMinetest, testId: "link-footer-store"  },
+            ].map(({ href, label, Icon, testId }) => (
+              <a
+                key={label}
+                href={href}
+                data-testid={testId}
+                className="flex items-center gap-2 group"
+              >
+                <Icon className="text-xs" style={{ color: "rgba(232,226,208,0.5)" }} />
+                <span
+                  className="font-mono text-[0.6rem] uppercase tracking-widest transition-colors"
+                  style={{ color: "rgba(232,226,208,0.5)" }}
+                  onMouseEnter={e => (e.currentTarget.style.color = "#D4B14A")}
+                  onMouseLeave={e => (e.currentTarget.style.color = "rgba(232,226,208,0.5)")}
+                >
+                  {label}
+                </span>
+              </a>
+            ))}
           </div>
-          <div className="font-serif text-[0.7rem] text-[#E8E2D0]/40">
+
+          <div className="font-serif text-[0.65rem]" style={{ color: "rgba(232,226,208,0.35)" }}>
             © 2024 AspidaMC. All rights reserved.
           </div>
         </div>

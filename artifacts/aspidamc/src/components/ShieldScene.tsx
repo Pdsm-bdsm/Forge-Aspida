@@ -3,10 +3,6 @@ import * as THREE from "three";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-
-gsap.registerPlugin(ScrollTrigger);
 
 function CssShieldFallback() {
   return (
@@ -18,7 +14,7 @@ function CssShieldFallback() {
       <div className="absolute inset-0 flex items-center justify-center">
         <div className="relative" style={{ width: 420, height: 420 }}>
           <div className="absolute inset-0 rounded-full animate-pulse" style={{
-            background: "radial-gradient(ellipse at 60% 35%, rgba(212,177,74,0.2) 0%, transparent 60%)",
+            background: "radial-gradient(ellipse at 55% 40%, rgba(212,177,74,0.18) 0%, transparent 60%)",
             filter: "blur(40px)"
           }} />
 
@@ -69,15 +65,15 @@ function CssShieldFallback() {
         </div>
       </div>
 
-      <div className="absolute inset-0 pointer-events-none embers-container">
-        {Array.from({ length: 30 }).map((_, i) => (
+      <div className="absolute inset-0 pointer-events-none">
+        {Array.from({ length: 24 }).map((_, i) => (
           <div key={i} className="ember" style={{
             left: `${10 + Math.random() * 80}%`,
-            animationDelay: `${Math.random() * 4}s`,
-            animationDuration: `${3 + Math.random() * 4}s`,
-            opacity: 0.4 + Math.random() * 0.5,
-            width: `${2 + Math.random() * 3}px`,
-            height: `${2 + Math.random() * 3}px`,
+            animationDelay: `${Math.random() * 5}s`,
+            animationDuration: `${4 + Math.random() * 4}s`,
+            opacity: 0.3 + Math.random() * 0.5,
+            width: `${2 + Math.random() * 2}px`,
+            height: `${2 + Math.random() * 2}px`,
           }} />
         ))}
       </div>
@@ -89,22 +85,22 @@ function CssShieldFallback() {
           to { transform: rotateY(360deg) translateY(0px); }
         }
         .shield-spin {
-          animation: shieldSpin 16s linear infinite;
+          animation: shieldSpin 18s linear infinite;
           transform-style: preserve-3d;
         }
         @keyframes emberRise {
-          0% { transform: translateY(0px); opacity: 0; }
+          0% { transform: translateY(0); opacity: 0; }
           10% { opacity: 1; }
-          90% { opacity: 0.6; }
-          100% { transform: translateY(-60vh); opacity: 0; }
+          90% { opacity: 0.5; }
+          100% { transform: translateY(-55vh); opacity: 0; }
         }
         .ember {
           position: absolute;
-          bottom: 20%;
+          bottom: 18%;
           border-radius: 0;
           background: #D4B14A;
           animation: emberRise linear infinite;
-          box-shadow: 0 0 6px 2px rgba(212,177,74,0.4);
+          box-shadow: 0 0 5px 1px rgba(212,177,74,0.5);
         }
       `}</style>
     </div>
@@ -117,10 +113,10 @@ export function ShieldScene() {
   const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
-    setIsMobile(window.innerWidth < 768);
-    const handleResize = () => setIsMobile(window.innerWidth < 768);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    const check = () => setIsMobile(window.innerWidth < 768);
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
   }, []);
 
   useEffect(() => {
@@ -141,6 +137,7 @@ export function ShieldScene() {
     }
 
     const scene = new THREE.Scene();
+    // Camera is FIXED — never moves in Z. No scroll-driven camera movement.
     const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
     camera.position.set(0, 0, 6);
 
@@ -189,7 +186,6 @@ export function ShieldScene() {
     const particleCount = 200;
     const particlesGeo = new THREE.BufferGeometry();
     const particlePositions = new Float32Array(particleCount * 3);
-
     for (let i = 0; i < particleCount * 3; i += 3) {
       const r = 4 * Math.sqrt(Math.random());
       const theta = Math.random() * 2 * Math.PI;
@@ -246,43 +242,31 @@ export function ShieldScene() {
     const tick = () => {
       animationFrameId = requestAnimationFrame(tick);
 
+      // Idle rotation and bob only — no scroll-driven camera movement
       shieldGroup.rotation.y += 0.002;
       shieldGroup.position.y = Math.sin(Date.now() * 0.001) * 0.05;
 
       const positions = particlesGeo.attributes.position.array as Float32Array;
       for (let i = 1; i < particleCount * 3; i += 3) {
         positions[i] += 0.002 + Math.random() * 0.004;
-        if (positions[i] > 4) {
-          positions[i] = -4;
-        }
+        if (positions[i] > 4) positions[i] = -4;
       }
       particlesGeo.attributes.position.needsUpdate = true;
 
-      camera.position.x += (mouseX * 1.0 - camera.position.x) * 0.05;
-      camera.position.y += (mouseY * -0.6 - camera.position.y) * 0.05;
+      // Mouse parallax — subtle tilt only, camera stays at z=6
+      camera.position.x += (mouseX * 0.8 - camera.position.x) * 0.04;
+      camera.position.y += (mouseY * -0.5 - camera.position.y) * 0.04;
+      camera.position.z = 6; // always fixed
       camera.lookAt(0, 0, 0);
 
       composer.render();
     };
     tick();
 
-    const st = ScrollTrigger.create({
-      trigger: "#forge",
-      start: "top top",
-      end: "bottom top",
-      scrub: true,
-      onUpdate: (self) => {
-        camera.position.z = 6 - 3 * self.progress;
-        shieldGroup.rotation.y += self.progress * 0.1;
-        bloomPass.strength = 1.0 + 2.0 * self.progress;
-      },
-    });
-
     return () => {
       window.removeEventListener("mousemove", handleMouseMove);
       window.removeEventListener("resize", handleResizeScene);
       cancelAnimationFrame(animationFrameId);
-      st.kill();
       if (mountRef.current && renderer.domElement.parentNode === mountRef.current) {
         mountRef.current.removeChild(renderer.domElement);
       }

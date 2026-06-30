@@ -1,169 +1,244 @@
 import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
 
-export function GatesScene() {
-  const [isMobile, setIsMobile] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [copied, setCopied] = useState(false);
+// SERVER DETAILS — edit these placeholders
+const SERVER_IP = "play.aspidamc.net";
+const SERVER_VERSION = "1.21.x";
+const SERVER_MODE = "Factions PvP";
+const SERVER_PLAYERS = "0 / 200";
 
-  useEffect(() => {
-    setIsMobile(window.innerWidth < 768);
-    const handleResize = () => setIsMobile(window.innerWidth < 768);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
+function clamp(v: number, lo: number, hi: number) {
+  return Math.min(hi, Math.max(lo, v));
+}
 
-  useEffect(() => {
-    if (isMobile) return;
+// Map progress within a sub-range [from, to] to 0→1
+function subRange(progress: number, from: number, to: number) {
+  return clamp((progress - from) / (to - from), 0, 1);
+}
 
-    const handleScroll = () => {
-      const container = document.getElementById("gates-container");
-      if (!container) return;
-
-      const rect = container.getBoundingClientRect();
-      const scrolled = -rect.top;
-      const totalScroll = rect.height - window.innerHeight;
-
-      if (scrolled >= 0 && scrolled <= totalScroll) {
-        setProgress(scrolled / totalScroll);
-      } else if (scrolled < 0) {
-        setProgress(0);
-      } else if (scrolled > totalScroll) {
-        setProgress(1);
-      }
-    };
-
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, [isMobile]);
-
-  const copyIp = () => {
-    navigator.clipboard.writeText("play.aspidamc.net");
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  const JoinPanel = () => (
-    <div className="flex flex-col items-center text-center">
-      <h2 className="font-cinzel text-3xl md:text-4xl tracking-[0.2em] font-bold mb-8" style={{ color: "#D4B14A" }}>
+function JoinPanel({ onCopy, copied }: { onCopy: () => void; copied: boolean }) {
+  return (
+    <div className="flex flex-col items-center text-center w-full max-w-2xl mx-auto px-6">
+      <h2
+        className="font-cinzel text-3xl md:text-4xl tracking-[0.2em] font-bold mb-8"
+        style={{ color: "#D4B14A" }}
+      >
         RAISE YOUR SHIELD
       </h2>
-      <div className="w-full h-px bg-[#D4B14A] opacity-30 mb-8" />
-      <p className="font-mono text-xs uppercase tracking-widest mb-4" style={{ color: "#E8E2D0", opacity: 0.6 }}>
-        SERVER ADDRESS
+
+      <div className="w-full h-px mb-8" style={{ background: "rgba(212,177,74,0.25)" }} />
+
+      <p
+        className="font-mono text-[10px] uppercase tracking-[0.3em] mb-4"
+        style={{ color: "#E8E2D0", opacity: 0.55 }}
+      >
+        Server Address
       </p>
-      <div className="flex flex-col md:flex-row items-center gap-6 mb-8">
-        <h3 className="font-mono text-3xl md:text-4xl font-bold" style={{ color: "#D4B14A" }}>
-          play.aspidamc.net
-        </h3>
+
+      <div className="flex flex-col sm:flex-row items-center gap-5 mb-8">
+        <span
+          className="font-mono text-2xl md:text-3xl font-bold"
+          style={{ color: "#D4B14A" }}
+          data-testid="text-server-ip"
+        >
+          {SERVER_IP}
+        </span>
         <button
-          onClick={copyIp}
-          className="bg-transparent border border-[#D4B14A] text-[#D4B14A] font-cinzel text-sm tracking-wider px-6 py-2 transition-all hover:bg-[#D4B14A]/10 min-w-[140px] uppercase rounded-none"
+          onClick={onCopy}
+          data-testid="button-copy-ip"
+          className="font-cinzel text-xs tracking-widest uppercase px-6 py-2 border transition-all"
+          style={{
+            color: "#D4B14A",
+            borderColor: "rgba(212,177,74,0.45)",
+            background: "transparent",
+            minWidth: 130,
+          }}
+          onMouseEnter={e => (e.currentTarget.style.background = "rgba(212,177,74,0.08)")}
+          onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
         >
           {copied ? "COPIED ✓" : "COPY IP"}
         </button>
       </div>
-      <div className="w-full h-px bg-[#D4B14A] opacity-30 mb-8" />
-      <div className="flex flex-wrap justify-center gap-8 md:gap-16">
-        <div className="flex flex-col items-center">
-          <span className="font-mono text-[10px] uppercase tracking-wider mb-1" style={{ color: "#D4B14A" }}>VERSION</span>
-          <span className="font-mono text-sm" style={{ color: "#E8E2D0" }}>1.21.x</span>
-        </div>
-        <div className="flex flex-col items-center">
-          <span className="font-mono text-[10px] uppercase tracking-wider mb-1" style={{ color: "#D4B14A" }}>MODE</span>
-          <span className="font-mono text-sm" style={{ color: "#E8E2D0" }}>Factions PvP</span>
-        </div>
-        <div className="flex flex-col items-center">
-          <span className="font-mono text-[10px] uppercase tracking-wider mb-1" style={{ color: "#D4B14A" }}>PLAYERS</span>
-          <span className="font-mono text-sm" style={{ color: "#E8E2D0" }}>0 / 200</span>
-        </div>
+
+      <div className="w-full h-px mb-8" style={{ background: "rgba(212,177,74,0.25)" }} />
+
+      <div className="flex flex-wrap justify-center gap-10 md:gap-16">
+        {[
+          { label: "VERSION", value: SERVER_VERSION },
+          { label: "MODE",    value: SERVER_MODE },
+          { label: "PLAYERS", value: SERVER_PLAYERS },
+        ].map(({ label, value }) => (
+          <div key={label} className="flex flex-col items-center">
+            <span
+              className="font-mono text-[9px] uppercase tracking-[0.25em] mb-1"
+              style={{ color: "#D4B14A" }}
+            >
+              {label}
+            </span>
+            <span className="font-mono text-sm" style={{ color: "#E8E2D0" }}>
+              {value}
+            </span>
+          </div>
+        ))}
       </div>
     </div>
   );
+}
 
+export function GatesScene() {
+  const [isMobile, setIsMobile]   = useState(false);
+  const [progress, setProgress]   = useState(0);
+  const [copied, setCopied]       = useState(false);
+
+  useEffect(() => {
+    const check = () => setIsMobile(window.innerWidth < 768);
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
+  }, []);
+
+  useEffect(() => {
+    if (isMobile) return;
+    const handleScroll = () => {
+      const container = document.getElementById("gates-container");
+      if (!container) return;
+      const rect       = container.getBoundingClientRect();
+      const scrolled   = -rect.top;
+      const totalScroll = rect.height - window.innerHeight;
+      if (totalScroll <= 0) return;
+      setProgress(clamp(scrolled / totalScroll, 0, 1));
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [isMobile]);
+
+  const copyIp = () => {
+    navigator.clipboard.writeText(SERVER_IP);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  // Mobile: static, normally-scrolling join panel
   if (isMobile) {
     return (
-      <div className="w-full bg-[#0A0908] py-32 px-6 border-t border-[#D4B14A]/20 relative z-20">
-        <JoinPanel />
+      <div
+        className="w-full py-28 px-6 border-t"
+        style={{ background: "#0A0908", borderColor: "rgba(212,177,74,0.18)" }}
+      >
+        <JoinPanel onCopy={copyIp} copied={copied} />
       </div>
     );
   }
 
-  // Phase 1 (0-40%): text visible, gates closed.
-  // Phase 2 (40-100%): gates open, text fades, panel reveals.
-  const phase1 = Math.min(progress / 0.4, 1);
-  const phase2 = Math.max((progress - 0.4) / 0.6, 0);
+  // --- Crossfade layer opacities ---
+  // Layer 0 — "THE GATES" inscription: visible 0→0.45, fade out 0.45→0.65
+  const inscriptionOpacity = 1 - subRange(progress, 0.35, 0.65);
 
-  const gateTranslate = phase2 * 100; // %
-  const textOpacity = 1 - phase2 * 2;
-  const panelOpacity = phase2;
-  const glowIntensity = phase2;
+  // Layer 1 — horizontal bronze beam + glow: fade in 0.2→0.4, hold, fade out 0.55→0.75
+  const beamIn  = subRange(progress, 0.2, 0.42);
+  const beamOut = 1 - subRange(progress, 0.55, 0.75);
+  const beamOpacity = Math.min(beamIn, beamOut);
+
+  // Layer 2 — join panel: fade in 0.6→0.85, stays at 1 through end
+  const panelOpacity = subRange(progress, 0.6, 0.85);
 
   return (
-    <div id="gates-container" style={{ height: "400vh", backgroundColor: "#0A0908" }}>
-      <div className="sticky top-0 h-screen w-full overflow-hidden bg-[#0A0908]">
-        
-        {/* The Gates */}
-        <div className="absolute inset-0 z-30 pointer-events-none flex">
-          {/* Left Gate */}
-          <div 
-            className="w-1/2 h-full border-r-2 border-[#131210] flex items-center justify-end pr-4"
-            style={{ 
-              transform: `translateX(-${gateTranslate}%)`,
-              background: "linear-gradient(90deg, #0A0908 0%, #131210 100%)",
-              boxShadow: "inset -10px 0 30px rgba(0,0,0,0.8)"
-            }}
-          >
-            <div className="w-px h-full bg-[#2A2620] absolute right-8 opacity-30" />
-            <div className="w-px h-full bg-[#2A2620] absolute right-16 opacity-10" />
-          </div>
-          {/* Right Gate */}
-          <div 
-            className="w-1/2 h-full border-l-2 border-[#131210] flex items-center justify-start pl-4"
-            style={{ 
-              transform: `translateX(${gateTranslate}%)`,
-              background: "linear-gradient(-90deg, #0A0908 0%, #131210 100%)",
-              boxShadow: "inset 10px 0 30px rgba(0,0,0,0.8)"
-            }}
-          >
-            <div className="w-px h-full bg-[#2A2620] absolute left-8 opacity-30" />
-            <div className="w-px h-full bg-[#2A2620] absolute left-16 opacity-10" />
-          </div>
-        </div>
+    <div
+      id="gates-container"
+      style={{ height: "400vh", backgroundColor: "#0A0908" }}
+    >
+      <div className="sticky top-0 h-screen w-full overflow-hidden bg-[#0A0908] flex items-center justify-center">
 
-        {/* Closed Gates Label */}
-        <div 
-          className="absolute inset-0 z-40 flex items-center justify-center pointer-events-none"
-          style={{ opacity: Math.max(0, textOpacity) }}
+        {/* ── LAYER 0: Gate inscription ─────────────────────────────────── */}
+        <div
+          className="absolute inset-0 flex items-center justify-center pointer-events-none"
+          style={{ opacity: inscriptionOpacity, transition: "opacity 0.1s linear" }}
         >
-          <div className="flex items-center gap-6">
-            <div className="w-24 h-px bg-[#D4B14A] opacity-20" />
-            <h2 className="font-cinzel text-4xl tracking-[0.4em] font-bold" style={{ color: "#D4B14A", opacity: 0.8 }}>
-              THE GATES
-            </h2>
-            <div className="w-24 h-px bg-[#D4B14A] opacity-20" />
+          {/* Thin vertical stone-pillar lines at left/right edges */}
+          <div
+            className="absolute left-16 top-0 bottom-0 w-px"
+            style={{ background: "linear-gradient(to bottom, transparent 0%, #2A2620 20%, #2A2620 80%, transparent 100%)" }}
+          />
+          <div
+            className="absolute left-20 top-0 bottom-0 w-px"
+            style={{ background: "linear-gradient(to bottom, transparent 0%, rgba(42,38,32,0.4) 20%, rgba(42,38,32,0.4) 80%, transparent 100%)" }}
+          />
+          <div
+            className="absolute right-16 top-0 bottom-0 w-px"
+            style={{ background: "linear-gradient(to bottom, transparent 0%, #2A2620 20%, #2A2620 80%, transparent 100%)" }}
+          />
+          <div
+            className="absolute right-20 top-0 bottom-0 w-px"
+            style={{ background: "linear-gradient(to bottom, transparent 0%, rgba(42,38,32,0.4) 20%, rgba(42,38,32,0.4) 80%, transparent 100%)" }}
+          />
+
+          {/* Section inscription */}
+          <div className="flex items-center gap-8">
+            <div className="h-px w-24" style={{ background: "rgba(212,177,74,0.2)" }} />
+            <div className="text-center">
+              <p className="font-mono text-[10px] tracking-[0.4em] uppercase mb-3" style={{ color: "#D4B14A", opacity: 0.5 }}>
+                03 — GATES
+              </p>
+              <h2
+                className="font-cinzel text-4xl md:text-5xl tracking-[0.35em] font-bold"
+                style={{ color: "#D4B14A", opacity: 0.85 }}
+              >
+                THE GATES
+              </h2>
+            </div>
+            <div className="h-px w-24" style={{ background: "rgba(212,177,74,0.2)" }} />
           </div>
         </div>
 
-        {/* Background Glow when opening */}
-        <div 
-          className="absolute inset-0 z-10 flex items-center justify-center pointer-events-none"
-          style={{ opacity: glowIntensity }}
+        {/* ── LAYER 1: Bronze beam — the "gate opening" light ───────────── */}
+        <div
+          className="absolute inset-0 flex items-center justify-center pointer-events-none"
+          style={{ opacity: beamOpacity, transition: "opacity 0.1s linear" }}
         >
-          <div className="w-[80vw] h-[80vh] bg-[#D4B14A] blur-[150px] opacity-10 rounded-full" />
+          {/* Horizontal expanding beam line */}
+          <div className="relative w-full flex items-center justify-center">
+            <div
+              className="h-px"
+              style={{
+                width: `${40 + beamOpacity * 40}%`,
+                background: "linear-gradient(to right, transparent, #D4B14A, transparent)",
+                boxShadow: "0 0 20px 4px rgba(212,177,74,0.3)",
+                transition: "width 0.1s linear",
+              }}
+            />
+          </div>
+          {/* Radial glow behind the beam */}
+          <div
+            className="absolute inset-0 flex items-center justify-center"
+            style={{
+              background: `radial-gradient(ellipse 50% 30% at 50% 50%, rgba(212,177,74,${0.06 * beamOpacity}) 0%, transparent 70%)`,
+            }}
+          />
         </div>
 
-        {/* Revealed Content */}
-        <div 
-          className="absolute inset-0 z-20 flex items-center justify-center px-6"
-          style={{ 
+        {/* ── LAYER 2: Join panel — revealed content ────────────────────── */}
+        <div
+          className="absolute inset-0 flex items-center justify-center px-6"
+          style={{
             opacity: panelOpacity,
-            transform: `scale(${0.9 + panelOpacity * 0.1})`,
-            pointerEvents: phase2 > 0.8 ? "auto" : "none"
+            transition: "opacity 0.1s linear",
+            pointerEvents: panelOpacity > 0.7 ? "auto" : "none",
           }}
         >
-          <div className="max-w-3xl w-full bg-[#131210]/80 backdrop-blur-md border border-[#2A2620] p-12">
-            <JoinPanel />
+          {/* Subtle background glow behind the panel */}
+          <div
+            className="absolute inset-0 flex items-center justify-center pointer-events-none"
+            style={{
+              background: `radial-gradient(ellipse 60% 50% at 50% 50%, rgba(212,177,74,${0.04 * panelOpacity}) 0%, transparent 70%)`,
+            }}
+          />
+          <div
+            className="relative border p-10 md:p-14 w-full max-w-2xl"
+            style={{
+              borderColor: "rgba(212,177,74,0.2)",
+              background: "rgba(19,18,16,0.7)",
+            }}
+          >
+            <JoinPanel onCopy={copyIp} copied={copied} />
           </div>
         </div>
 
