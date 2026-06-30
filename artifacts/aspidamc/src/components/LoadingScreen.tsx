@@ -1,94 +1,87 @@
-import React, { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useState, useEffect } from "react";
 
-const STAGES = [
-  "QUENCHING THE BRONZE",
-  "ENGRAVING THE SIGIL",
-  "INVOKING THE PANTHEON",
-  "RAISING THE ASPIDA",
+const BOOT_LINES = [
+  "> quenching bronze..........OK",
+  "> engraving sigil...........OK",
+  "> invoking pantheon..........OK",
+  "> raising aspida.............OK",
+  "> calibrating pantheon.......OK",
 ];
 
 export function LoadingScreen({ onComplete }: { onComplete: () => void }) {
-  const [stage, setStage] = useState(0);
-  const [progress, setProgress] = useState(0);
-  const [isFading, setIsFading] = useState(false);
+  const [visibleLines, setVisibleLines] = useState(0);
+  const [loadPct, setLoadPct] = useState<number | null>(null);
+  const [done, setDone] = useState(false);
 
   useEffect(() => {
-    const totalDuration = 3000;
-    const intervalTime = 50;
-    const steps = totalDuration / intervalTime;
-    let currentStep = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    let lineIdx = 0;
 
-    const interval = setInterval(() => {
-      currentStep++;
-      const p = currentStep / steps;
-      setProgress(p);
-
-      setStage(Math.min(Math.floor(p * STAGES.length), STAGES.length - 1));
-
-      if (currentStep >= steps) {
-        clearInterval(interval);
-        setIsFading(true);
-        setTimeout(onComplete, 800); // Wait for fade out
+    const showNextLine = () => {
+      if (lineIdx < BOOT_LINES.length) {
+        lineIdx++;
+        setVisibleLines(lineIdx);
+        timer = setTimeout(showNextLine, 300);
+      } else {
+        // Start % counter
+        let pct = 0;
+        const interval = setInterval(() => {
+          pct += Math.ceil(Math.random() * 4 + 2);
+          if (pct >= 100) {
+            pct = 100;
+            setLoadPct(100);
+            clearInterval(interval);
+            setDone(true);
+            onComplete();
+          } else {
+            setLoadPct(pct);
+          }
+        }, 16);
       }
-    }, intervalTime);
+    };
 
-    return () => clearInterval(interval);
+    timer = setTimeout(showNextLine, 400);
+    return () => clearTimeout(timer);
   }, []);
 
+  if (done) return null;
+
   return (
-    <AnimatePresence>
-      {!isFading && (
-        <motion.div
-          initial={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.8 }}
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#0D0B08]"
+    <div
+      className="fixed inset-0 z-[9999] flex items-center"
+      style={{ background: "#0A0908" }}
+    >
+      <div style={{ paddingLeft: "10vw", maxWidth: 560 }}>
+        <p
+          className="font-cinzel tracking-[0.2em] mb-6 text-lg font-bold"
+          style={{ color: "#D4B14A", letterSpacing: "0.25em" }}
         >
-          <div className="relative w-32 h-32 mb-8">
-            <svg className="w-full h-full transform -rotate-90">
-              <circle
-                cx="64"
-                cy="64"
-                r="60"
-                stroke="rgba(201, 162, 39, 0.15)"
-                strokeWidth="4"
-                fill="none"
-              />
-              <motion.circle
-                cx="64"
-                cy="64"
-                r="60"
-                stroke="#C9A227"
-                strokeWidth="4"
-                fill="none"
-                strokeLinecap="round"
-                initial={{ strokeDasharray: 377, strokeDashoffset: 377 }}
-                animate={{ strokeDashoffset: 377 - 377 * progress }}
-                transition={{ duration: 0.05, ease: "linear" }}
-              />
-            </svg>
-            <div className="absolute inset-0 flex items-center justify-center">
-              <span className="font-cinzel text-primary text-xl font-bold">
-                {Math.round(progress * 100)}%
-              </span>
-            </div>
-          </div>
-          <div className="h-8 relative overflow-hidden">
-            <AnimatePresence mode="wait">
-              <motion.p
-                key={stage}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                className="font-cinzel tracking-[0.2em] text-primary text-sm text-center"
-              >
-                {STAGES[stage]}
-              </motion.p>
-            </AnimatePresence>
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+          ASPIDA-OS // INITIALIZING
+        </p>
+        <div className="space-y-1">
+          {BOOT_LINES.slice(0, visibleLines).map((line, i) => (
+            <p key={i} className="font-mono text-sm" style={{ color: "#D4B14A" }}>
+              <span style={{ opacity: 0.5 }}>{line.split("OK")[0]}</span>
+              <span style={{ color: "#E8E2D0" }}>OK</span>
+            </p>
+          ))}
+          {loadPct !== null && (
+            <p className="font-mono text-sm mt-3" style={{ color: "#D4B14A" }}>
+              LOADING — {loadPct}%{" "}
+              <span className="blink-cursor">█</span>
+            </p>
+          )}
+          {loadPct === null && visibleLines > 0 && (
+            <span className="font-mono text-sm blink-cursor" style={{ color: "#D4B14A" }}>
+              █
+            </span>
+          )}
+        </div>
+      </div>
+      <style>{`
+        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+        .blink-cursor { animation: blink 0.9s step-end infinite; }
+      `}</style>
+    </div>
   );
 }
