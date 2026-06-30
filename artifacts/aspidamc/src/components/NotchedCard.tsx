@@ -1,9 +1,9 @@
-import { ReactNode, CSSProperties } from "react";
+import { ReactNode, CSSProperties, HTMLAttributes } from "react";
 
 export type NotchCorner = "tr" | "br" | "tl" | "bl";
 
-export interface NotchedCardProps {
-  children: ReactNode;
+export interface NotchedCardProps extends HTMLAttributes<HTMLDivElement> {
+  children?: ReactNode;
   className?: string;
   style?: CSSProperties;
   notch?: NotchCorner | NotchCorner[];
@@ -20,6 +20,7 @@ export function NotchedCard({
   notchSize = 28,
   bg = "#FDFCF9",
   border = "#E8E2D0",
+  ...rest
 }: NotchedCardProps) {
   const n = notchSize;
   const corners = Array.isArray(notch) ? notch : [notch];
@@ -53,6 +54,7 @@ export function NotchedCard({
         clipPath,
         ...style,
       }}
+      {...rest}
     >
       {children}
     </div>
