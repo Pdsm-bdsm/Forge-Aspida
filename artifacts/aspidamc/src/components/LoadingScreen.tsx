@@ -24,10 +24,7 @@ export function LoadingScreen({ onComplete }: { onComplete: () => void }) {
       const p = currentStep / steps;
       setProgress(p);
 
-      const nextStage = Math.min(Math.floor(p * STAGES.length), STAGES.length - 1);
-      if (nextStage !== stage) {
-        setStage(nextStage);
-      }
+      setStage(Math.min(Math.floor(p * STAGES.length), STAGES.length - 1));
 
       if (currentStep >= steps) {
         clearInterval(interval);
@@ -37,7 +34,7 @@ export function LoadingScreen({ onComplete }: { onComplete: () => void }) {
     }, intervalTime);
 
     return () => clearInterval(interval);
-  }, [stage, onComplete]);
+  }, []);
 
   return (
     <AnimatePresence>
